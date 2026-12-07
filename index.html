@@ -74,6 +74,9 @@ tr.hl td{background:color-mix(in srgb,var(--acc) 9%,transparent);font-weight:600
 ul,ol{padding-left:22px;margin:0 0 14px}
 li{margin:4px 0}
 .pend{color:var(--mute);font-style:italic}
+details.more{margin:16px 0;border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+details.more summary{cursor:pointer;font-weight:600;color:var(--acc)}
+details.more[open] summary{margin-bottom:10px}
 .phase{margin:0;padding:22px 0 0;text-align:center;font-size:14px;font-weight:600;color:var(--acc)}
 footer{border-top:1px solid var(--line);padding:26px 0 48px;color:var(--mute);font-size:14px;text-align:center}
 .apipe{display:grid;grid-template-columns:minmax(0,.8fr) auto minmax(0,1fr) auto minmax(0,1.15fr) auto minmax(0,1fr);gap:8px;align-items:center}
@@ -104,11 +107,11 @@ footer{border-top:1px solid var(--line);padding:26px 0 48px;color:var(--mute);fo
 <section id="summary">
 <h2>Abstract</h2>
 <div class="tldr lead">
-<p>This project builds object-level 3D maps of cluttered tabletop scenes, labels their parts and materials, and uses them to choose robot grasps. It ran in three phases, and a fourth is proposed.</p>
-<p><b>3D instance maps (to 15 September 2026).</b> I evaluated ConceptGraphs as a 3D instance segmenter at tabletop scale on GraspClutter6D (500 scenes) and HouseCat6D (20 scenes). Its default 4 mm point jitter blurs every object surface at this scale; removing it raises AP from <b>0.004 to 0.100</b> on GraspClutter6D and from <b>0.034 to 0.331</b> on HouseCat6D.</p>
-<p><b>AnnoFix (3 October – 11 November 2026).</b> AnnoFix is a tool for fixing annotations, like CVAT, but tuned closely to my needs: correcting my pipeline's object, part and material masks. The dataset annotations in this period were also done with it.</p>
-<p><b>Grasp prediction and affordance (to 7 December 2026).</b> GraspClutter6D (GC6D) is a real-world grasping benchmark of dense piles: on average 14 objects per scene with 63% occlusion. Contact-GraspNet trained on GC6D reaches <b>22.5 AP</b> on all 235 test scenes, level with the best grasp model reported on GC6D (22.7 AP, trained on GraspNet-1B). Around it I built <b>instance maps</b> from ConceptGraphs to remove grasps that span two objects, <b>part affordances</b> (grasp the handle, the cap, the rim) from SAM segments scored by CLIP, and <b>execution in physics</b> in MuJoCo and Isaac Sim. The main finding is about the grasps themselves: the network learns <b>wide grasps</b> from its training labels (88% are wider than 70 mm), so most top grasps do not fit an 85 mm gripper. Fine-tuning on narrow labels gives <b>+4.8 AP for an 85 mm gripper</b> and more lifts in Isaac Sim. For part grasps, a test with <b>ground-truth part masks</b> shows that the masks are not the main limit: with perfect masks the top grasp lies on the part in 69–100% of views, yet the part is held in only <b>5.2%</b> of trials (3.9% with predicted masks). Most part grasps collide on the way in or close on air, so the next fix is to the grasp itself.</p>
-<p style="margin:0"><b>Part and material labels (proposed idea).</b> Draw labels once on each 3D object model and project them into every real and synthetic view, to give the material ground truth that the two material objectives need. This is still an idea, to be discussed with Prof. Garg.</p>
+<p>This project is about grasping objects in cluttered tabletop scenes. I built object-level 3D maps of the scenes, labelled object parts and materials, and used both to choose robot grasps. The work had three phases, and I propose a fourth.</p>
+<p><b>Phase 1, 3D instance maps (to 15 September).</b> The default 4 mm point jitter in ConceptGraphs blurs objects at tabletop scale. Switching it off raises AP from 0.004 to 0.100 on GraspClutter6D and from 0.034 to 0.331 on HouseCat6D.</p>
+<p><b>Phase 2, AnnoFix (3 October – 11 November).</b> A tool I wrote for correcting the object, part and material masks of the automatic pipeline. It fixes an image in about 11 actions, where CVAT needs about 160.</p>
+<p><b>Phase 3, grasping (to 7 December).</b> Contact-GraspNet trained on GraspClutter6D (GC6D) gets 22.5 AP on all 235 test scenes, level with the best published model. Most of its grasps are too wide for an 85 mm gripper, because 88% of the training labels are wider than 70 mm, and fine-tuning on narrow labels adds 4.8 AP for such a gripper. Instance maps add 0.53 AP by removing grasps that span two objects. For grasping by a part, such as a handle or a cap, even ground-truth part masks only raise holds from 3.9% to 5.2% of trials, so the grasps themselves need work next.</p>
+<p style="margin:0"><b>Proposed, part and material labels.</b> Label each 3D object model once and project the labels into every view, to get the material ground truth that the material objectives need. This is still an idea, to be discussed with Prof.</p>
 </div>
 <div class="pipe" aria-label="Pipeline">
 <div class="st"><b>RGB-D view</b><span>RealSense D435, one of 13 views per scene</span></div><div class="ar">→</div>
@@ -117,7 +120,7 @@ footer{border-top:1px solid var(--line);padding:26px 0 48px;color:var(--mute);fo
 <div class="st"><b>Filter</b><span>instance masks or part masks</span></div><div class="ar">→</div>
 <div class="st"><b>Evaluate</b><span>GC6D force-closure AP, then MuJoCo and Isaac Sim</span></div>
 </div>
-<p class="cap" style="text-align:center">Grasping pipeline (phase 3). AP: mean force-closure success of the top 50 grasps per view, friction 0.2 to 1.2. Success@1: the top grasp is valid at friction 0.8.</p>
+<p class="cap" style="text-align:center">The phase 3 grasping pipeline. AP is the mean force-closure success of the top 50 grasps per view, averaged over frictions from 0.2 to 1.2. Success@1 is whether the top grasp is valid at friction 0.8.</p>
 </section>
 
 <section id="timeline">
@@ -132,19 +135,18 @@ footer{border-top:1px solid var(--line);padding:26px 0 48px;color:var(--mute);fo
 <div class="scroll"><table class="stack">
 <thead><tr><th>Objective</th><th>Status</th><th>What was done</th></tr></thead>
 <tbody>
-<tr><td>1. Better vision-language alignment for material prediction</td><td><span class="tag prog">In progress</span></td><td>The automatic pipeline names parts with Qwen3-VL and predicts a material for each; AnnoFix corrects both and suggests each part's expected material from the GraspClutter6D object table (<a href="#annofix">AnnoFix</a>). The corrected labels give ground truth for measuring material prediction; a way to label every view (<a href="#ongoing">Material labels</a>) is proposed for discussion.</td></tr>
-<tr><td>2. Integrate material-aware data into the 3D reconstruction pipeline</td><td><span class="tag prog">In progress</span></td><td>Still working on it: attaching a material to each object in the 3D map, so that materials carry into the reconstruction and into simulation.</td></tr>
-<tr><td>3. Instance mapping for affordance and grasp prediction</td><td><span class="tag done">Done</span></td><td>Tabletop-scale ConceptGraphs maps (<a href="#segfuser">3D instance maps</a>); 3D map filters grasps, +0.53 AP (<a href="#instances">Maps for grasping</a>); part affordances, pitcher handle grasped in 62% of views instead of 18% (<a href="#affordance">Affordance</a>); a ground-truth mask test shows that part grasps fail at execution, not at part selection (<a href="#oracle">Ground-truth masks</a>).</td></tr>
-<tr><td>4. Evaluate model performance and refine failure recovery strategies</td><td><span class="tag done">Done</span></td><td>GC6D AP for three grasp models; execution in MuJoCo and Isaac Sim; failures analysed (too wide, wrong object, slip) and fixed by width re-ranking (+1.01 AP) and narrow-label fine-tuning (+4.84 AP for an 85 mm gripper) (<a href="#models">Grasp model</a>, <a href="#physics">Simulation</a>, <a href="#quality">Better grasps</a>).</td></tr>
+<tr><td>1. Better vision-language alignment for material prediction</td><td><span class="tag prog">In progress</span></td><td>Qwen3-VL names parts and predicts their materials, and AnnoFix corrects both (<a href="#annofix">AnnoFix</a>). A way to label every view is proposed in <a href="#ongoing">Material labels</a>.</td></tr>
+<tr><td>2. Integrate material-aware data into the 3D reconstruction pipeline</td><td><span class="tag prog">In progress</span></td><td>Not finished: attaching a material to each object in the 3D map.</td></tr>
+<tr><td>3. Instance mapping for affordance and grasp prediction</td><td><span class="tag done">Done</span></td><td>ConceptGraphs maps at tabletop scale (<a href="#segfuser">3D instance maps</a>), +0.53 AP from filtering grasps with them (<a href="#instances">Maps for grasping</a>), and grasping by parts (<a href="#affordance">Affordance</a>, <a href="#oracle">Ground-truth masks</a>).</td></tr>
+<tr><td>4. Evaluate model performance and refine failure recovery strategies</td><td><span class="tag done">Done</span></td><td>Three grasp models compared, grasps executed in MuJoCo and Isaac Sim, and two fixes for wide grasps: +1.01 AP from re-ranking and +4.84 AP for an 85 mm gripper from fine-tuning (<a href="#models">Grasp model</a>, <a href="#physics">Simulation</a>, <a href="#quality">Better grasps</a>).</td></tr>
 </tbody></table></div>
 </section>
 
 <p class="phase">Phase 1 · completed by 15 September 2026</p>
 <section id="segfuser" style="border-top:0;padding-top:10px">
-<h2>3D instance maps at tabletop scale (SegFuser)</h2>
-<p class="ph">Quantitative and qualitative analysis of ConceptGraphs on GraspClutter6D and HouseCat6D · prepared for ICRA 2027</p>
-<p>ConceptGraphs builds an object-level 3D map: it segments each RGB-D frame, back-projects every mask with depth and the camera pose, and fuses masks of the same object across frames. I ran it on 500 GraspClutter6D scenes and 20 HouseCat6D scenes and scored the fused objects against ground truth as 3D instance segmentation: voxel IoU, precision, recall and F1, and AP at IoU 0.25, at 0.5 and averaged.</p>
-<p><b>The σ parameter.</b> ConceptGraphs adds a 4 mm random jitter to every point so that its bounding-box fitting cannot fail on flat surfaces. At room scale this is 0.4% of an object and harmless. At tabletop scale it is 80% of an evaluation voxel: it blurs every reconstructed surface and caps even a perfect result at IoU 0.46. I set σ = 0.</p>
+<h2>3D instance maps at tabletop scale</h2>
+<p class="ph">Quantitative and qualitative analysis of ConceptGraphs on GraspClutter6D and HouseCat6D</p>
+<p>ConceptGraphs builds an object-level 3D map by segmenting each RGB-D frame and fusing the masks of each object across frames. I ran it on 500 GraspClutter6D scenes and 20 HouseCat6D scenes and scored it as 3D instance segmentation. The main problem was its 4 mm point jitter (σ). It is harmless in a room, but on a tabletop it covers 80% of an evaluation voxel and limits even a perfect result to IoU 0.46. I set σ to 0.</p>
 <p class="tcap"><b>Table 1.</b> ConceptGraphs with the default jitter (σ = 4 mm) and without it (σ = 0).</p>
 <div class="scroll"><table>
 <thead>
@@ -160,22 +162,20 @@ footer{border-top:1px solid var(--line);padding:26px 0 48px;color:var(--mute);fo
 <tr><td>AP@50</td><td class="n">0.0366</td><td class="n"><b>0.3663</b></td><td class="n">0.2655</td><td class="n"><b>0.6437</b></td></tr>
 <tr class="hl"><td>AP</td><td class="n">0.0041</td><td class="n">0.1004</td><td class="n">0.0342</td><td class="n">0.3307</td></tr>
 </tbody></table></div>
-<ul>
-<li>Without the jitter, object shapes are sharper: AP rises on both datasets.</li>
-<li>Precision roughly doubles; recall drops.</li>
-<li>HouseCat6D scores higher because its scenes are less cluttered.</li>
-</ul>
+<p>Precision roughly doubles while recall drops, and AP rises on both datasets. HouseCat6D scores higher because its scenes are less cluttered.</p>
 <figure><img src="media/segfuser_gc6d.jpg" alt="GraspClutter6D bin scene and its ConceptGraphs 3D object map" loading="lazy">
 <figcaption><b>Figure 1.</b> GraspClutter6D scene 0 (RealSense D435) and its ConceptGraphs 3D object map with σ = 0, one colour per object. Pitchers, boxes and cans in the bin come out as separate objects.</figcaption></figure>
+<details class="more"><summary>One more example: HouseCat6D</summary>
 <figure><img src="media/segfuser_hc6d.jpg" alt="HouseCat6D tabletop scene and its ConceptGraphs 3D object map" loading="lazy">
 <figcaption><b>Figure 2.</b> HouseCat6D scene 1 and its ConceptGraphs 3D object map. The crowded centre of the table (two mugs, a can and a remote) comes out fragmented and overlapping.</figcaption></figure>
+</details>
 </section>
 
 <p class="phase">Phase 2 · 3 October – 11 November 2026: annotation fixing for the Samsung project</p>
 <section id="annofix" style="border-top:0;padding-top:10px">
-<h2>AnnoFix: fixing automatic object → part → material masks</h2>
+<h2>AnnoFix: a tool for correcting object, part and material masks</h2>
 <p class="ph">Phase 2 · a desktop tool for correcting the pipeline's labels</p>
-<p>My automatic pipeline labels every object in an image, splits it into parts (cap, body, label…) and gives each part one of ten materials (fabric, foliage, glass, leather, metal, paper, plastic, stone, water, wood). Objects come from SAM 3, part names from Qwen3-VL, part masks from SAM 3 and materials from a classifier. The masks need a human pass: jagged or bleeding edges, loose specks, wrong names and materials. One GraspClutter6D image (scene 778) has 29 masks, 26 loose specks and 5,572 polygon points that a general-purpose tool such as CVAT would make you edit one by one. I do not label in CVAT: AnnoFix is my own tool, built for correcting exactly this output. It reads and writes the pipeline's COCO JSON files directly; CVAT appears below only as the baseline for comparison. The dataset annotations in this period were done with AnnoFix.</p>
+<p>The automatic pipeline (SAM 3, Qwen3-VL and a material classifier) splits every object into parts and gives each part one of ten materials. Its masks always need a human pass: edges are jagged, there are loose specks, and some names are wrong. One GraspClutter6D image has 29 masks, 26 specks and 5,572 polygon points, which CVAT would make me edit one by one. AnnoFix is the tool I wrote for this job. It reads and writes the pipeline's COCO JSON directly, and the dataset annotation in this period was done with it. CVAT appears below only as a baseline.</p>
 <div class="pipe" aria-label="Annotation pipeline">
 <div class="st"><b>RGB-D image</b><span>GraspClutter6D frame or my own capture</span></div><div class="ar">→</div>
 <div class="st"><b>Automatic pipeline</b><span>SAM 3 objects and parts, Qwen3-VL part names, material classifier</span></div><div class="ar">→</div>
@@ -198,29 +198,19 @@ footer{border-top:1px solid var(--line);padding:26px 0 48px;color:var(--mute);fo
 </tbody></table></div>
 <p class="cap">Counted from the real interfaces (CVAT 2.x with Segment Anything; AnnoFix). For CVAT straightening, one drag per point on the edges that L changes. This is not a timed study; no annotation-time study has been run yet.</p>
 <h3>How the fixes work</h3>
-<ul>
-<li><b>Refit (R):</b> SAM 2.1 is prompted from the mask itself (its box, points inside it, points on the neighbours to keep out), so no clicks are needed. The part keeps its name, material and id.</li>
-<li><b>Straighten (L):</b> a line is fitted through the middle of each zigzag stretch. Only edges that really are straight change; round parts are left alone.</li>
-<li><b>Curve (C):</b> a B-spline is fitted through blocky round edges, with corners kept sharp. A second version moves the curve onto the photo's real edge, at most 6 px away (after FastSmoothSAM).</li>
-<li><b>Auto-clean (Shift+R):</b> SAM is asked again for every object and part. Where it agrees with the old mask its edge is taken; elsewhere the mask is only smoothed, and specks and pinholes go.</li>
-<li><b>Valid structure:</b> every pixel belongs to exactly one part of one object, so parts never overlap or leave gaps. Every fix is a preview, applied as one undo step.</li>
-</ul>
-<h3>GraspClutter6D built in</h3>
-<ul>
-<li><b>Names from the dataset:</b> each object is matched by its pixels to GraspClutter6D's ground-truth masks and named from its 200-object list. The pipeline had guessed "frying pan", "tray" and "tape" for three pencil cups.</li>
-<li><b>Parts and materials suggested:</b> a table of the 200 objects lists their parts and materials, checked against the images where possible. A known object offers its own part names, a product page and pictures of it from other views, and its likely material is outlined but never set automatically.</li>
-<li><b>Ground truth on demand:</b> X draws the dataset's masks over the labels; Shift+X snaps the selected object to its ground-truth mask.</li>
-</ul>
+<p>Each fix is one key. <b>R</b> refits a part by prompting SAM 2.1 with the old mask, <b>L</b> straightens zigzag edges, <b>C</b> fits a spline to blocky round edges, and <b>Shift+R</b> cleans the whole image by asking SAM again and removing specks. Every fix shows a preview and is one undo step, and parts never overlap. AnnoFix also uses GraspClutter6D directly: it names objects from the dataset's ground truth (the pipeline had called three pencil cups "frying pan", "tray" and "tape") and suggests each object's parts and likely material.</p>
+<details class="more"><summary>The AnnoFix window</summary>
 <figure><img src="media/annofix_window.jpg" alt="AnnoFix window with a part's card open, part and material written on every mask" loading="lazy">
 <figcaption><b>Figure 4.</b> The AnnoFix window on image 000778. Right-clicking a part opens its card (here a bottle cap the pipeline labelled "water"); every mask shows its part and material, and objects are listed as cards with their parts and the pipeline's confidence.</figcaption></figure>
-<p>On the 6 GB RTX 3050 laptop, SAM 2.1 (base_plus) encodes an image in 130 ms and answers a click in 7 ms, so fixes feel immediate. AnnoFix runs natively on Linux or in Docker on Windows and Mac, and has about 550 automated tests.</p>
+</details>
+<p>On a laptop with a 6 GB RTX 3050, SAM 2.1 answers a click in 7 ms, so the fixes feel instant. AnnoFix has about 550 automated tests.</p>
 </section>
 
 <p class="phase">Phase 3 · to 7 December 2026: grasp prediction and affordance on GraspClutter6D</p>
 <section id="models" style="border-top:0;padding-top:10px">
-<h2>Which grasp model</h2>
+<h2>Choosing a grasp model</h2>
 <p class="ph">Phase 3 · first step</p>
-<p>I compared three grasp networks on 30 GC6D test scenes (390 views), then ran the best one on all 235 test scenes. Training on GC6D matters more than the architecture: the same Contact-GraspNet goes from 10 AP to 24 AP on the subset. My numbers for the GraspNet-1B models agree with the GC6D paper within 2 AP. On the full test set my model is level with the best published model, which never saw GC6D.</p>
+<p>I compared three grasp networks on 30 GC6D test scenes and ran the best one on all 235. The training data mattered more than the architecture: Contact-GraspNet scores 10 AP when trained on GraspNet-1B and 24 AP when trained on GC6D. My GraspNet-1B numbers are within 2 AP of the GC6D paper's.</p>
 <p class="tcap"><b>Table 3.</b> Grasp models on the GC6D test split.</p>
 <div class="scroll"><table>
 <thead><tr><th>Model</th><th>Trained on</th><th class="n">AP, my runs (30 scenes)</th><th class="n">AP, all 235 scenes</th></tr></thead>
@@ -236,42 +226,39 @@ footer{border-top:1px solid var(--line);padding:26px 0 48px;color:var(--mute);fo
 </section>
 
 <section id="physics">
-<h2>Executing grasps in physics</h2>
+<h2>Executing the grasps in simulation</h2>
 <p class="ph">Phase 3 · MuJoCo and Isaac Sim 5.1</p>
-<p>Each scene is rebuilt from the GC6D ground-truth object poses (convex-decomposed meshes, fitted bin) and the top 10 grasps are executed: approach, close with about 30 N, lift 20 cm, hold. Three grippers: an <b>85 mm box gripper</b> (MuJoCo), a gripper <b>matched to the network's own geometry</b> (MuJoCo, opens to the predicted width), and the <b>xArm gripper</b> in Isaac Sim 5.1.</p>
-<h3>Scene 54, view 2: 7 of the top 10 grasps lift their object with the matched gripper</h3>
+<p>To check whether grasps actually hold, I rebuild each scene from the GC6D object poses and execute the top 10 grasps (approach, close at about 30 N, lift 20 cm). I used an 85 mm box gripper and a gripper matched to the network's geometry in MuJoCo, and the xArm gripper in Isaac Sim 5.1.</p>
+<h3>Scene 54, view 2, with the matched gripper</h3>
 <div class="grid">
 <div><video src="media/mujoco_matched_scene54_view2_grasp3_success.mp4" autoplay muted loop playsinline preload="metadata"></video><div class="vc">Grasp 3</div></div>
 <div><video src="media/mujoco_matched_scene54_view2_grasp4_success.mp4" autoplay muted loop playsinline preload="metadata"></video><div class="vc">Grasp 4</div></div>
 <div><video src="media/mujoco_matched_scene54_view2_grasp5_success.mp4" autoplay muted loop playsinline preload="metadata"></video><div class="vc">Grasp 5</div></div>
-<div><video src="media/mujoco_matched_scene54_view2_grasp6_success.mp4" autoplay muted loop playsinline preload="metadata"></video><div class="vc">Grasp 6</div></div>
-<div><video src="media/mujoco_matched_scene54_view2_grasp7_success.mp4" autoplay muted loop playsinline preload="metadata"></video><div class="vc">Grasp 7</div></div>
-<div><video src="media/mujoco_matched_scene54_view2_grasp8_success.mp4" autoplay muted loop playsinline preload="metadata"></video><div class="vc">Grasp 8</div></div>
 </div>
-<p class="cap">Same view with the other grippers: box gripper 4 of 10, Isaac xArm 3 of 10.</p>
-<h3>Other grippers and scenes</h3>
-<div class="grid">
-<div><video src="media/mujoco_scene54_view2_grasp9_success.mp4" autoplay muted loop playsinline preload="metadata"></video><div class="vc">MuJoCo box gripper, scene 54</div></div>
-<div><video src="media/isaac_xarm_scene54_view2_grasp6_success.mp4" autoplay muted loop playsinline preload="metadata"></video><div class="vc">Isaac xArm, scene 54</div></div>
-<div><video src="media/isaac_xarm_scene71_view10_grasp1_success.mp4" autoplay muted loop playsinline preload="metadata"></video><div class="vc">Isaac xArm, scene 71</div></div>
-</div>
+<p class="cap">7 of the top 10 grasps lifted their object (three shown). In the same view the box gripper lifted 4 and the Isaac xArm 3.</p>
 <h3>Typical failures</h3>
 <div class="grid">
 <div><video src="media/mujoco_scene71_view10_grasp1_wrong_object.mp4" autoplay muted loop playsinline preload="metadata"></video><div class="vc">Lifts a neighbour instead of the target</div></div>
 <div><video src="media/isaac_xarm_scene54_view2_grasp2_slip.mp4" autoplay muted loop playsinline preload="metadata"></video><div class="vc">Grasp too wide for the xArm: slips</div></div>
 <div><video src="media/mujoco_matched_scene54_view2_grasp1_slip.mp4" autoplay muted loop playsinline preload="metadata"></video><div class="vc">Both fingers touch, object slips out</div></div>
 </div>
-<ul>
-<li>MuJoCo and Isaac Sim agree on which grasps work once Isaac's gripper is driven by velocities (teleporting it lifted nothing) and its grip force is calibrated per opening width.</li>
-<li>The most common failure is a grasp wider than the gripper can open: Contact-GraspNet outputs 1.2 × the predicted gap, capped at 14 cm, and 78% of its top-10 grasps are wider than 85 mm.</li>
-<li>Scene reconstruction matters: a wrongly fitted bin (scene 291) makes every grasp collide, whatever the gripper.</li>
-</ul>
+<details class="more"><summary>More videos (6)</summary>
+<div class="grid">
+<div><video src="media/mujoco_matched_scene54_view2_grasp6_success.mp4" autoplay muted loop playsinline preload="metadata"></video><div class="vc">Scene 54, matched gripper, grasp 6</div></div>
+<div><video src="media/mujoco_matched_scene54_view2_grasp7_success.mp4" autoplay muted loop playsinline preload="metadata"></video><div class="vc">Scene 54, matched gripper, grasp 7</div></div>
+<div><video src="media/mujoco_matched_scene54_view2_grasp8_success.mp4" autoplay muted loop playsinline preload="metadata"></video><div class="vc">Scene 54, matched gripper, grasp 8</div></div>
+<div><video src="media/mujoco_scene54_view2_grasp9_success.mp4" autoplay muted loop playsinline preload="metadata"></video><div class="vc">MuJoCo box gripper, scene 54</div></div>
+<div><video src="media/isaac_xarm_scene54_view2_grasp6_success.mp4" autoplay muted loop playsinline preload="metadata"></video><div class="vc">Isaac xArm, scene 54</div></div>
+<div><video src="media/isaac_xarm_scene71_view10_grasp1_success.mp4" autoplay muted loop playsinline preload="metadata"></video><div class="vc">Isaac xArm, scene 71</div></div>
+</div>
+</details>
+<p>The most common failure is a grasp wider than the gripper: Contact-GraspNet outputs 1.2 times the predicted gap, up to 14 cm, and 78% of its top-10 grasps are wider than 85 mm. The two simulators agree once Isaac's gripper is driven by velocities and its grip force is calibrated.</p>
 </section>
 
 <section id="instances">
-<h2>Instance maps from ConceptGraphs for grasping</h2>
+<h2>Using the instance maps for grasping</h2>
 <p class="ph">Phase 3 · links the phase 1 maps to grasp selection</p>
-<p>ConceptGraphs (Grounding DINO, SAM and CLIP over all 13 views, fused into a 3D object map) was run on 100 GC6D test scenes. I keep a grasp only if at least 70% of the points between its fingers belong to one object, using per-view masks (det2d), the 3D map projected into the view (map3d), or ground truth (gt).</p>
+<p>Here the phase 1 maps are used for grasping. On 100 GC6D test scenes, I keep a grasp only if at least 70% of the points between its fingers belong to one object, with object masks from per-view detections (det2d), the projected 3D map (map3d) or the ground truth (gt).</p>
 <p class="tcap"><b>Table 4.</b> Filtering grasps with instance masks.</p>
 <div class="scroll"><table>
 <thead><tr><th>Instance masks</th><th class="n">AP</th><th class="n">ΔAP [95% CI]</th><th class="n">Cross-object grasps</th><th class="n">Success@1</th></tr></thead>
@@ -282,18 +269,18 @@ footer{border-top:1px solid var(--line);padding:26px 0 48px;color:var(--mute);fo
 <tr><td>ground truth (upper bound)</td><td class="n">21.72</td><td class="n">+1.03 [+0.81, +1.26]</td><td class="n">1.1%</td><td class="n">39.2%</td></tr>
 </tbody></table></div>
 <p class="cap">100 test scenes (1300 views); paired bootstrap over scenes. Cross-object: share of the final top-10 grasps with a second object holding at least 25% of the points between the fingers. AP differs from Table 3 because the scene set differs.</p>
-<p>Per-view masks remove the most cross-object grasps (6.3% → 2.2%) but also good ones; only the fused 3D map raises AP. The 3D map merges touching objects, so it removes fewer cross-object grasps.</p>
+<p>Per-view masks remove the most cross-object grasps but also good ones, so AP drops. Only the 3D map raises AP. It removes fewer cross-object grasps because it merges objects that touch.</p>
 </section>
 
 <section id="affordance">
-<h2>Part affordances: grasp the handle, not the body</h2>
+<h2>Part affordances</h2>
 <p class="ph">Phase 3 · SAM segments scored by CLIP</p>
-<p>Given an object and the part to hold, SAM's automatic segments inside the object are scored by CLIP ("a photo of the handle of a pitcher" against the other parts); the best segment is the part mask. Text detectors such as Grounding DINO return the whole object when asked for a part. Ground truth comes from labelling the part once on the object mesh and projecting it with the GC6D poses.</p>
+<p>To grasp an object by a part, such as a pitcher by its handle, I score SAM's segments inside the object with CLIP ("a photo of the handle of a pitcher") and take the best one as the part mask. Grounding DINO could not do this, as it returns the whole object. Ground truth comes from labelling the part once on the mesh and projecting it with the GC6D poses.</p>
 <figure class="grid g2" style="align-items:start">
 <div><img src="media/handle.jpg" alt="Pitcher with the chosen handle segment" loading="lazy"><div class="cap"><b>Figure 6a.</b> The best segment is the handle (P = 0.83); the runner-up was the rim.</div></div>
 <div><img src="media/partmasks.jpg" alt="Predicted handle masks over 39 views" loading="lazy"><div class="cap"><b>Figure 6b.</b> Handle masks over 39 views (yellow correct, red wrong, green missed): mean IoU 0.60.</div></div>
 </figure>
-<p>Three ways to use the mask, all limited to grasps the gripper can close (width ≤ 85 mm): <b>A</b> best grasp on the object (no affordance), <b>B</b> best full-scene grasp on the part, <b>C</b> Contact-GraspNet run on the part plus 5 cm of context, collision-checked against the full scene.</p>
+<p>I compared three ways of choosing a grasp, all limited to widths up to 85 mm (Figure 6c). A takes the best grasp on the object and ignores the part, B the best full-scene grasp on the part, and C reruns Contact-GraspNet on the part plus 5 cm around it.</p>
 <figure style="margin:18px 0 6px">
 <div class="apipe" aria-label="Part-grasp pipeline">
 <div class="acol"><div class="st"><b>RGB-D view</b><span>one of 13 views per scene; object mask from GC6D</span></div></div>
@@ -327,12 +314,8 @@ footer{border-top:1px solid var(--line);padding:26px 0 48px;color:var(--mute);fo
 <tr><td>bowl → rim</td><td class="n">26</td><td class="n">0.02</td><td class="n">15 / 0 / 0%</td><td class="n">27%</td><td class="n">0 / 3</td></tr>
 </tbody></table></div>
 <p class="cap">Simulation: matched gripper in MuJoCo, top-1 grasp of each variant per view. With ConceptGraphs masks instead of ground-truth object masks, the pitcher is found in 36 of 39 views and C still puts the top grasp on the handle in 64% of views.</p>
-<ul>
-<li><b>Focusing works when the part is small and the mask is right:</b> pitcher handle 18% → 62%, mustard cap 19% → 31%.</li>
-<li><b>It hurts when the network already grasps the part:</b> the hammer is held by its handle 92% of the time without help; wrong masks drop that to 35%.</li>
-<li><b>Thin rings defeat SAM:</b> the bowl rim never appears as its own segment, so CLIP picks the bottom.</li>
-<li><b>Planned is not held:</b> part grasps often graze the part (the pitcher's handle-body junction, the tapered mustard nozzle) and slip in simulation.</li>
-</ul>
+<p>The part mask helps when the part is small and the mask is right (pitcher handle from 18% to 62% with C), and hurts when the network already grasps the part (hammer from 92% to 35%). SAM never segments the thin bowl rim. Many part grasps also only graze the part and slip in simulation.</p>
+<details class="more"><summary>Grasp poses on each object, and the same pitcher in both simulators</summary>
 <h3>Contact-GraspNet grasps on the objects</h3>
 <div class="grid g2">
 <figure style="margin:0"><img src="media/poses_pitcher.jpg" alt="Grasp poses on the pitcher" loading="lazy"><figcaption><b>Figure 7a.</b> Pitcher. Left: raw grasps (green fits 85 mm, red wider). Right: kept by A (blue), B (orange), C (magenta). Yellow: true handle.</figcaption></figure>
@@ -346,13 +329,15 @@ footer{border-top:1px solid var(--line);padding:26px 0 48px;color:var(--mute);fo
 <div><video src="media/mujoco_thin_gripper_handle_scene311_view30_rank1.mp4" autoplay muted loop playsinline preload="metadata"></video><div class="vc">MuJoCo, variant A: grasps the body, slips</div></div>
 <div><video src="media/mujoco_thin_gripper_handle_scene311_view30_rank2.mp4" autoplay muted loop playsinline preload="metadata"></video><div class="vc">MuJoCo, variant B: on the handle, slips</div></div>
 </div>
+</details>
 </section>
 
 <section id="quality">
-<h2>Better grasps for a real gripper</h2>
+<h2>Making the grasps fit a real gripper</h2>
 <p class="ph">Phase 3 · failure analysis and fixes</p>
-<p>In the GC6D training labels, <b>88% of grasps are wider than 70 mm</b> (median 105 mm): for each contact point the label keeps the grasp with the best friction score, usually one around the whole object. The network learns this, and 43% of its grasps sit at the 14 cm cap. The GC6D metric accepts grasps up to 14 cm, so it does not show the problem.</p>
+<p>The wide grasps come from the training labels: 88% are wider than 70 mm, because each label keeps the grasp with the best friction score, usually one around the whole object. The GC6D metric accepts grasps up to 14 cm, so the benchmark does not show this.</p>
 <h3>A. Re-ranking the existing grasps</h3>
+<p>Setting the width to the predicted gap plus 2 cm, instead of 1.2 times the gap, adds 1.01 AP. The other rules make no significant difference.</p>
 <p class="tcap"><b>Table 6.</b> Re-ranking changes, 30 test scenes.</p>
 <div class="scroll"><table>
 <thead><tr><th>Change</th><th class="n">AP</th><th class="n">ΔAP [95% CI]</th><th class="n">Success@1</th></tr></thead>
@@ -364,7 +349,7 @@ footer{border-top:1px solid var(--line);padding:26px 0 48px;color:var(--mute);fo
 <tr><td>all three</td><td class="n">24.16</td><td class="n">+0.09 [−0.91, +1.05]</td><td class="n">45.1%</td></tr>
 </tbody></table></div>
 <h3>B. Fine-tuning on narrow labels</h3>
-<p>I regenerated the labels for 47 GC6D training scenes (609 views) keeping only grasps up to 70 mm (≤ 85 mm after the network's 1.2× factor) and fine-tuned the GC6D checkpoint for 25 epochs. A control run used the same scenes with the original labels.</p>
+<p>I fine-tuned the GC6D model for 25 epochs on 47 training scenes, keeping only labels up to 70 mm (85 mm after the network's 1.2× factor). A control run used the original labels.</p>
 <p class="tcap"><b>Table 7.</b> Fine-tuning on narrow labels, 30 test scenes.</p>
 <div class="scroll"><table>
 <thead><tr><th>Model</th><th class="n">AP</th><th class="n">Success@1</th><th class="n">Top-10 wider than 85 mm</th></tr></thead>
@@ -374,7 +359,7 @@ footer{border-top:1px solid var(--line);padding:26px 0 48px;color:var(--mute);fo
 <tr><td>original model, only grasps ≤ 85 mm</td><td class="n">9.04</td><td class="n">26.7%</td><td class="n">0%</td></tr>
 <tr class="hl"><td>fine-tuned on labels ≤ 70 mm</td><td class="n">13.88</td><td class="n">25.1%</td><td class="n">0%</td></tr>
 </tbody></table></div>
-<p class="cap">For an 85 mm gripper the fine-tuned model has +4.84 AP [+2.90, +6.94] more valid grasps than the original model restricted to what fits. The control changes nothing (−0.01 AP), so the gain comes from the labels.</p>
+<p class="cap">For an 85 mm gripper the fine-tuned model scores 4.84 AP [+2.90, +6.94] higher than the original model limited to grasps that fit. The control changes nothing, so the gain comes from the labels.</p>
 <h3>Physical test with 85 mm grippers</h3>
 <p class="tcap"><b>Table 8.</b> Lifts from the top-10 grasps of 8 test views.</p>
 <div class="scroll"><table>
@@ -384,7 +369,7 @@ footer{border-top:1px solid var(--line);padding:26px 0 48px;color:var(--mute);fo
 <tr><td>original model, only grasps ≤ 85 mm</td><td class="n">16 / 80</td><td class="n">5 / 80</td></tr>
 <tr class="hl"><td>fine-tuned on labels ≤ 70 mm</td><td class="n">17 / 80</td><td class="n">13 / 80</td></tr>
 </tbody></table></div>
-<p class="cap">The xArm lifts about twice as many objects with the fine-tuned grasps; with 80 trials this is not yet significant (Fisher p = 0.08 against the ≤ 85 mm set). Two of the eight views give no lift with any grasp set.</p>
+<p class="cap">The xArm lifts about twice as many objects with the fine-tuned grasps, though with 80 trials this is not yet significant (Fisher p = 0.08).</p>
 <h3>Affordance with the fine-tuned model</h3>
 <p class="tcap"><b>Table 9.</b> Part grasps with the original and the fine-tuned model.</p>
 <div class="scroll"><table>
@@ -396,17 +381,15 @@ footer{border-top:1px solid var(--line);padding:26px 0 48px;color:var(--mute);fo
 <tr><td>scissors → finger loops</td><td class="n">58 / 23 / 23%</td><td class="n">73 / 23 / 23%</td><td class="n">0 / 28</td><td class="n">0 / 32</td><td class="n">0 / 32</td></tr>
 <tr><td>bowl → rim</td><td class="n">15 / 0 / 0%</td><td class="n">19 / 0 / 4%</td><td class="n">0 / 20</td><td class="n">0 / 37</td><td class="n">2 / 37</td></tr>
 </tbody></table></div>
-<p class="cap">Same part masks. MuJoCo: gripper matched to the network; Isaac Sim: xArm gripper (85 mm), same top-1 grasp of each variant per view. Narrow grasps reach small parts more often (mustard cap 31% → 50% for C) and give the first cap and hammer-handle holds, but holds stay rare: 11 of 288 trials in MuJoCo, against 4 of 218 before. The xArm holds the part in 19 of the same 288 trials, mostly by the pitcher handle (12 of 112), and gives the only bowl-rim holds.</p>
-<h3>The fine-tuned model's part grasps in simulation</h3>
-<p>Nine of the 11 trials that held their object by the target part (MuJoCo, gripper matched to the network), then typical failures. A, B, C are the selection variants above.</p>
-<div class="grid"><div><video src="media/w70_mustard_scene000079_img000002_variantC_held.mp4" autoplay muted loop playsinline preload="metadata"></video><div class="vc">Mustard, held by the cap (C), scene 79 view 2</div></div><div><video src="media/w70_mustard_scene000079_img000006_variantB_held.mp4" autoplay muted loop playsinline preload="metadata"></video><div class="vc">Mustard, held by the cap (B), view 6</div></div><div><video src="media/w70_mustard_scene000079_img000014_variantC_held.mp4" autoplay muted loop playsinline preload="metadata"></video><div class="vc">Mustard, held by the cap (C), view 14</div></div><div><video src="media/w70_pitcher_scene000087_img000006_variantC_held.mp4" autoplay muted loop playsinline preload="metadata"></video><div class="vc">Pitcher, held by the handle (C), scene 87 view 6</div></div><div><video src="media/w70_pitcher_scene000087_img000042_variantB_held.mp4" autoplay muted loop playsinline preload="metadata"></video><div class="vc">Pitcher, held by the handle (B), view 42</div></div><div><video src="media/w70_pitcher_scene000311_img000050_variantB_held.mp4" autoplay muted loop playsinline preload="metadata"></video><div class="vc">Pitcher, held by the handle (B), scene 311 view 50</div></div><div><video src="media/w70_hammer_scene000108_img000034_variantA_held.mp4" autoplay muted loop playsinline preload="metadata"></video><div class="vc">Hammer, held by the handle (A), scene 108 view 34; deep box, grip hard to see</div></div><div><video src="media/w70_hammer_scene000108_img000038_variantA_held.mp4" autoplay muted loop playsinline preload="metadata"></video><div class="vc">Hammer, held by the handle (A), view 38</div></div><div><video src="media/w70_mustard_scene000079_img000038_variantA_held.mp4" autoplay muted loop playsinline preload="metadata"></video><div class="vc">Mustard, held by the cap without part focus (A), view 38</div></div></div>
-<h3>Typical failures</h3>
-<div class="grid"><div><video src="media/w70_mustard_scene000079_img000010_variantA_slip.mp4" autoplay muted loop playsinline preload="metadata"></video><div class="vc">Mustard: fingers close on the bottle, it slips out</div></div><div><video src="media/w70_scissors_scene000135_img000038_variantA_empty.mp4" autoplay muted loop playsinline preload="metadata"></video><div class="vc">Scissors flat in a deep box: fingers close on air</div></div><div><video src="media/w70_bowl_scene000019_img000010_variantC_empty.mp4" autoplay muted loop playsinline preload="metadata"></video><div class="vc">Bowl: wrong rim mask, fingers close on air</div></div></div>
-<h3>The same part grasps with the xArm in Isaac Sim</h3>
-<p>Six of the 19 trials in which the xArm held its object by the target part. Each was rendered again for the video (Isaac Sim is not perfectly repeatable); all 19 held again.</p>
-<div class="grid"><div><video src="media/isaac_w70_pitcher_scene000311_img000030_variantB_held.mp4" autoplay muted loop playsinline preload="metadata"></video><div class="vc">Pitcher, held by the handle (B), scene 311 view 30</div></div><div><video src="media/isaac_w70_pitcher_scene000311_img000034_variantC_held.mp4" autoplay muted loop playsinline preload="metadata"></video><div class="vc">Pitcher, held by the handle (C), view 34</div></div><div><video src="media/isaac_w70_mustard_scene000079_img000002_variantC_held.mp4" autoplay muted loop playsinline preload="metadata"></video><div class="vc">Mustard, held by the cap (C), scene 79 view 2</div></div><div><video src="media/isaac_w70_mustard_scene000079_img000030_variantA_held.mp4" autoplay muted loop playsinline preload="metadata"></video><div class="vc">Mustard, held by the cap without part focus (A), view 30</div></div><div><video src="media/isaac_w70_hammer_scene000034_img000010_variantC_held.mp4" autoplay muted loop playsinline preload="metadata"></video><div class="vc">Hammer, held by the handle (C), scene 34 view 10</div></div><div><video src="media/isaac_w70_bowl_scene000019_img000034_variantC_held.mp4" autoplay muted loop playsinline preload="metadata"></video><div class="vc">Bowl, held by the rim (C), scene 19 view 34</div></div></div>
-<h3 id="oracle">Are the part masks the problem? Ground-truth part masks</h3>
-<p>The predicted part masks are often wrong (IoU 0.02–0.60), so I reran variants B and C with the ground-truth part masks in their place. Everything else is unchanged: the fine-tuned model, the views, the grasp selection, the simulated scenes, the matched gripper in MuJoCo and the held-by-part test. Variant A ignores the mask; rerun, it gives exactly the earlier result for all five objects, so the simulation repeats.</p>
+<p class="cap">Same part masks; top-1 grasp of each variant per view. Narrow grasps reach small parts more often, but holds stay rare: 11 of 288 trials in MuJoCo (4 of 218 before) and 19 of 288 with the xArm, mostly by the pitcher handle.</p>
+<h3>Part grasps in simulation</h3>
+<p>Objects held by the target part with the fine-tuned model: MuJoCo in the top row, the Isaac Sim xArm below.</p>
+<div class="grid"><div><video src="media/w70_mustard_scene000079_img000002_variantC_held.mp4" autoplay muted loop playsinline preload="metadata"></video><div class="vc">MuJoCo: mustard held by the cap (C)</div></div><div><video src="media/w70_pitcher_scene000087_img000042_variantB_held.mp4" autoplay muted loop playsinline preload="metadata"></video><div class="vc">MuJoCo: pitcher held by the handle (B)</div></div><div><video src="media/w70_hammer_scene000108_img000038_variantA_held.mp4" autoplay muted loop playsinline preload="metadata"></video><div class="vc">MuJoCo: hammer held by the handle (A)</div></div><div><video src="media/isaac_w70_pitcher_scene000311_img000030_variantB_held.mp4" autoplay muted loop playsinline preload="metadata"></video><div class="vc">xArm: pitcher held by the handle (B)</div></div><div><video src="media/isaac_w70_mustard_scene000079_img000002_variantC_held.mp4" autoplay muted loop playsinline preload="metadata"></video><div class="vc">xArm: mustard held by the cap (C)</div></div><div><video src="media/isaac_w70_bowl_scene000019_img000034_variantC_held.mp4" autoplay muted loop playsinline preload="metadata"></video><div class="vc">xArm: bowl held by the rim (C)</div></div></div>
+<details class="more"><summary>More videos: other holds and typical failures (12)</summary>
+<div class="grid"><div><video src="media/w70_mustard_scene000079_img000006_variantB_held.mp4" autoplay muted loop playsinline preload="metadata"></video><div class="vc">MuJoCo: mustard, cap (B), view 6</div></div><div><video src="media/w70_mustard_scene000079_img000014_variantC_held.mp4" autoplay muted loop playsinline preload="metadata"></video><div class="vc">MuJoCo: mustard, cap (C), view 14</div></div><div><video src="media/w70_mustard_scene000079_img000038_variantA_held.mp4" autoplay muted loop playsinline preload="metadata"></video><div class="vc">MuJoCo: mustard, cap without part focus (A)</div></div><div><video src="media/w70_pitcher_scene000087_img000006_variantC_held.mp4" autoplay muted loop playsinline preload="metadata"></video><div class="vc">MuJoCo: pitcher, handle (C), scene 87 view 6</div></div><div><video src="media/w70_pitcher_scene000311_img000050_variantB_held.mp4" autoplay muted loop playsinline preload="metadata"></video><div class="vc">MuJoCo: pitcher, handle (B), scene 311 view 50</div></div><div><video src="media/w70_hammer_scene000108_img000034_variantA_held.mp4" autoplay muted loop playsinline preload="metadata"></video><div class="vc">MuJoCo: hammer, handle (A), view 34; deep box</div></div><div><video src="media/isaac_w70_pitcher_scene000311_img000034_variantC_held.mp4" autoplay muted loop playsinline preload="metadata"></video><div class="vc">xArm: pitcher, handle (C), view 34</div></div><div><video src="media/isaac_w70_mustard_scene000079_img000030_variantA_held.mp4" autoplay muted loop playsinline preload="metadata"></video><div class="vc">xArm: mustard, cap without part focus (A)</div></div><div><video src="media/isaac_w70_hammer_scene000034_img000010_variantC_held.mp4" autoplay muted loop playsinline preload="metadata"></video><div class="vc">xArm: hammer, handle (C), scene 34</div></div><div><video src="media/w70_mustard_scene000079_img000010_variantA_slip.mp4" autoplay muted loop playsinline preload="metadata"></video><div class="vc">Failure: mustard slips out of the fingers</div></div><div><video src="media/w70_scissors_scene000135_img000038_variantA_empty.mp4" autoplay muted loop playsinline preload="metadata"></video><div class="vc">Failure: scissors flat in a deep box, fingers close on air</div></div><div><video src="media/w70_bowl_scene000019_img000010_variantC_empty.mp4" autoplay muted loop playsinline preload="metadata"></video><div class="vc">Failure: wrong rim mask, fingers close on air</div></div></div>
+</details>
+<h3 id="oracle">Ground-truth part masks</h3>
+<p>Since the predicted masks are often wrong (IoU 0.02–0.60), I reran B and C with ground-truth part masks and kept everything else the same. Variant A, which ignores the mask, gave exactly the same result again, so the simulation repeats.</p>
 <p class="tcap"><b>Table 10.</b> Predicted against ground-truth part masks, fine-tuned model, variants B and C.</p>
 <div class="scroll"><table>
 <thead><tr><th>Object → part</th><th class="n">Part mask IoU</th><th class="n">Top-1 on part B / C, predicted mask</th><th class="n">same, ground-truth mask</th><th class="n">Held by part (B+C), predicted mask</th><th class="n">same, ground-truth mask</th></tr></thead>
@@ -418,49 +401,36 @@ footer{border-top:1px solid var(--line);padding:26px 0 48px;color:var(--mute);fo
 <tr><td>bowl → rim</td><td class="n">0.02</td><td class="n">0 / 4%</td><td class="n">69 / 69%</td><td class="n">0 / 15</td><td class="n">0 / 36</td></tr>
 <tr class="hl"><td>all five</td><td class="n"></td><td class="n"></td><td class="n"></td><td class="n">6 / 155 (3.9%)</td><td class="n">13 / 251 (5.2%)</td></tr>
 </tbody></table></div>
-<p class="cap">Top-1 on part: share of views whose top grasp lies on the true part (a view with no grasp on the mask counts as a miss). More trials with ground-truth masks, because more views then have a grasp on the part. Paired by view and variant, 10 trials hold the part only with the ground-truth mask and 3 only with the predicted mask (sign test p = 0.09).</p>
-<ul>
-<li><b>With correct masks, selection works:</b> the top grasp lies on the part in 69–100% of views, against 0–62% with predicted masks.</li>
-<li><b>Holding barely changes:</b> 5.2% of trials hold the part with ground-truth masks, against 3.9% with predicted ones. Better masks alone would gain little.</li>
-<li><b>The grasp fails at execution:</b> of the 251 trials with ground-truth masks, 41% collide before reaching the grasp (most of the scissors and bowl trials: thin parts next to other objects), 36% close on air and 13% slip (together most of the pitcher and hammer trials); 15 lift their object, 13 of them by the part.</li>
-</ul>
+<p class="cap">Top-1 on part: share of views whose top grasp is on the true part. Paired by view and variant, 10 trials hold only with the ground-truth mask and 3 only with the predicted one (sign test p = 0.09).</p>
+<p>With correct masks the top grasp is on the part in 69–100% of views, but holds only go from 3.9% to 5.2% of trials. The grasps fail on execution: 41% collide on the way in (mostly scissors and bowl, thin parts next to other objects), 36% close on air and 13% slip.</p>
 </section>
 
-<p class="phase">Proposed next step · to be discussed with Prof. Garg</p>
+<p class="phase">Proposed next step · to be discussed with Prof.</p>
 <section id="ongoing" style="border-top:0;padding-top:10px">
-<h2>Part and material labels: label once in 3D</h2>
+<h2>Labelling parts and materials once in 3D</h2>
 <p class="ph">Proposed · objectives 1 and 2 · <span class="tag idea">Idea, not started</span></p>
-<p>Robots need to know which part to hold and what it is made of. AnnoFix fixes labels one image at a time; labelling once in 3D removes the need to fix every view of the same object. The affordance ground truth above already labels a part once on the object mesh and projects it with the GC6D poses. The proposal is to extend the same idea to <b>materials</b> and to <b>synthetic scenes</b>, so that every real and simulated view gets part and material labels from a single 3D annotation.</p>
+<p>AnnoFix fixes labels one image at a time, so the same object is corrected again in every view. Labelling once in 3D avoids that, as the affordance ground truth above already does for parts. I propose extending it to materials and to synthetic scenes.</p>
 <figure><img src="media/label_once_overview.png" alt="Method overview: a real RGB-D capture goes through a real-to-sim twin, labelling once in 3D, and projection into every camera, giving labelled real images" loading="lazy" style="background:#f7f5f0">
 <figcaption><b>Figure 8.</b> From one real RGB-D capture, (A) SceneRig / SAM 3D builds a 3D twin that an agent aligns to real depth; (B) parts and materials are labelled once on the meshes; (C) labels are projected into every real view and kept only where rendered and real depth agree. Orange panels: real data. Blue panels: synthetic twin. Route A skips the twin and uses GC6D's scanned meshes and ground-truth poses; the human GC6D labels serve as the test set (per-class IoU).</figcaption></figure>
+<details class="more"><summary>Video: label once in 3D (30 s)</summary>
 <figure><video src="media/label_once_in_3d.mp4" poster="media/label_once_poster.jpg" controls playsinline preload="metadata"></video>
 <figcaption><b>Figure 9.</b> Label once in 3D: real and synthetic label transfer for GraspClutter6D (30 s).</figcaption></figure>
-<ol>
-<li><b>Capture the real scene:</b> colour image, depth and camera pose.</li>
-<li><b>Build and align a 3D twin:</b> SceneRig or SAM 3D meshes, adjusted until they match the real depth.</li>
-<li><b>Label each object once, in 3D:</b> parts (handle, body) and material (for example ceramic, cardboard), by hand for GC6D's 200 scanned meshes, or by a model with checks.</li>
-<li><b>Project into every real view:</b> a label is kept only where the rendered depth matches the real depth; elsewhere the pixel is marked unknown.</li>
-</ol>
-<p>What it would give the project:</p>
-<ul>
-<li><b>Objective 1:</b> material ground truth in every GC6D view, to measure and improve vision-language material prediction.</li>
-<li><b>Objective 2:</b> a material on every object of the 3D map, carried into the reconstruction.</li>
-<li><b>Simulation:</b> the same labels in Isaac Sim scenes for synthetic data, and friction set from material when grasps are executed.</li>
-</ul>
+</details>
+<p>It would give material ground truth in every GC6D view for objective 1, a material for every object in the 3D map for objective 2, and material-based friction in simulation.</p>
 <p class="pend">Status: an idea only; nothing is built yet. To be discussed with Prof. Garg before any work starts.</p>
 </section>
 
 <section id="next">
 <h2>Limitations and next steps</h2>
-<ul>
-<li><b>The grasp generator is the bottleneck.</b> Even the best model on GC6D has a valid top grasp only 41% of the time (all 235 scenes); part selection can only choose among its proposals.</li>
-<li><b>Part grasps fail at execution, not at selection.</b> With ground-truth part masks the top grasp lies on the part in most views, yet only 5% of trials hold it (<a href="#oracle">Table 10</a>). The next step is to refine each chosen part grasp: centre it on the part points between the fingers, set the width from the part's thickness, and choose an approach that clears the neighbouring objects.</li>
-<li><b>Train for the gripper.</b> Narrow labels help; the next step is all 413 training scenes and a stronger architecture (ScaleBalancedGrasp or EconomicGrasp) trained on GC6D.</li>
-<li><b>Learn the part choice.</b> My rule keeps a grasp if most points between the fingers lie on the 2D part mask; a trained 3D scorer, as in task-oriented grasping work, could tell a centred handle grasp from a grazing one.</li>
-<li><b>Instance maps in clutter.</b> Removing the jitter fixes blurred surfaces, but touching objects are still merged, which limits how many cross-object grasps the 3D map can remove.</li>
-<li><b>Materials are not evaluated yet.</b> Objectives 1 and 2 need material ground truth in every view; the label-transfer idea above is one way to get it, still to be discussed.</li>
-<li><b>Simulation needs care:</b> bin fitting fails on a few scenes, and Isaac Sim is not perfectly repeatable on borderline grasps.</li>
-</ul>
+<p>The grasp generator is the main limit: even the best GC6D model has a valid top grasp only 41% of the time, and part selection can only choose among its grasps. For part grasps, the next step is to refine each chosen grasp: centre it on the part, set its width from the part's thickness and approach from a clear direction (<a href="#oracle">Table 10</a>).</p>
+<p>Beyond that, I would fine-tune on all 413 training scenes or a stronger architecture, learn the part choice with a 3D scorer instead of my 2D mask rule, separate touching objects in the instance maps, and evaluate materials once ground truth exists.</p>
+</section>
+
+<section id="ai-use">
+<h2>AI use policy</h2>
+<p class="ph">How AI tools were used in this project</p>
+<p>I used Claude Code (Anthropic) as a coding assistant on the lab server. It helped me write and debug scripts, run and monitor experiments, and draft text and figures for this report. It explained each step before running it, and we worked in small steps. The objectives, the choice of experiments, the evaluation protocol and the conclusions are my own.</p>
+<p>All results in this report come from experiments run on the server, and the scripts, logs and outputs are kept. Text drafted with AI help was checked against those outputs. Numbers from published work are marked as the GC6D paper's.</p>
 </section>
 </div>
 <footer><div class="wrap">GraspClutter6D test split (RealSense D435) and HouseCat6D. All results from my own runs unless marked as the GC6D paper's. Updated 7 December 2026.</div></footer>
